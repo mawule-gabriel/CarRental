@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: vehicle-service
+  config:
+    import: "aws-parameterstore:/${spring.application.name}/${spring.profiles.active}/"
+    

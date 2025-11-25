@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: vehicle-service
+  datasource:
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    url: ${SPRING_DATASOURCE_URL}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO}
+    properties:
+      hibernate:
+        database-platform: ${SPRING_JPA_PROPERTIES_HIBERNATE_DATABASE_PLATFORM}
+  servlet:
+    multipart:
+      max-file-size: ${SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE}
+
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+aws:
+  s3:
+    region: ${AWS_S3_REGION}
+    bucket:
+      name: ${AWS_S3_BUCKET_NAME}
+cors:
+  allowed-origins: http://localhost:4200,https://tct3s344-8090.uks1.devtunnels.ms,https://auto-hive.site:*,https://auto-hive.site
+
+review-service:
+    url: http://REVIEW-SERVICE
+
+user-management-service:
+    url: http://USER-MANAGEMENT-SERVICE
+
+server:
+  port: 8090
+
+instance:
+  prefer-ip-address: true
+

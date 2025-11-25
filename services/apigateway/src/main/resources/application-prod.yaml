@@ -1,0 +1,53 @@
+server:
+
+  port: ${PORT}
+
+spring:
+  application:
+
+    name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+     
+          jwk-set-uri: http://AUTH-SERVICE/.well-known/jwks.json
+eureka:
+  client:
+    serviceUrl:
+
+      defaultZone: ${DEFAULT_ZONE}
+  instance:
+  
+    hostname: ${HOSTNAME}
+    prefer-ip-address: ${PREFER_IP_ADDRESS}
+
+logging:
+  level:
+   
+    org.springframework.web: TRACE
+    org.springframework.security: TRACE
+    org.springframework.boot.autoconfigure.security: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    com.netflix.eureka: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+
+
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    urls:
+      - name: Auth Service
+        url: /v3/api-docs/auth
+      - name: User Management Service
+        url: /v3/api-docs/user-management
+      - name: Vehicle Service
+        url: /v3/api-docs/vehicle
+      - name: Review Service
+        url: /v3/api-docs/review
+      - name: Booking Service
+        url: /v3/api-docs/booking
+
+

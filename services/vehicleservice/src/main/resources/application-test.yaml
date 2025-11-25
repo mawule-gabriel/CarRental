@@ -1,0 +1,60 @@
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+
+
+
+spring:
+  application:
+    name: vehicle-service
+
+  datasource:
+    url: jdbc:h2:mem:testdb
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+
+
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+cors:
+  allowed-origins:
+    https://auto-hive.site:*
+    https://auto-hive.site
+
+  jpa:
+      properties:
+        hibernate:
+          dialect: org.hibernate.dialect.PostgreSQLDialect
+          format_sql: true
+          ddl-auto: create-drop
+
+
+      hibernate:
+        ddl-auto: none
+
+      show-sql: true
+
+review-service:
+    url: http://REVIEW-SERVICE
+
+user-management-service:
+  url: http://USER-MANAGEMENT-SERVICE
+
+springdoc:
+  swagger-ui:
+    path: /vehicle-service/swagger-ui.html
+
+aws:
+  s3:
+    region: ${AWS_S3_REGION}
+    bucket:
+      name: ${AWS_S3_BUCKET_NAME}
+
+server :
+  port: 8090

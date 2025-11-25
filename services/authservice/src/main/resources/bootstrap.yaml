@@ -1,0 +1,5 @@
+# In src/main/resources/bootstrap.yml
+spring:
+  config:
+    # CORRECTED: Added the required colon after 'aws-parameterstore'
+    import: "aws-parameterstore:/auth-service/"

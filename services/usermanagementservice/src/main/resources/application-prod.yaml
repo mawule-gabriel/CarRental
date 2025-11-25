@@ -1,0 +1,88 @@
+spring:
+  application:
+    name: user-management-service
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+
+  datasource:
+    url: ${DB_ENDPOINT}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    url: ${DB_ENDPOINT}
+    user: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    validate-on-migrate: false
+
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${EMAIL_USERNAME}
+    password: ${EMAIL_PASSWORD}
+    from: ${EMAIL_USERNAME}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+
+
+
+eureka:
+  client:
+    serviceUrl:
+
+      defaultZone: ${DEFAULT_ZONE}
+  instance:
+  
+    hostname: ${HOSTNAME}
+    prefer-ip-address: ${PREFER_IP_ADDRESS}
+# 
+
+aws:
+  region: us-east-1
+  s3:
+    bucket: ${S3_BUCKET_NAME}
+
+
+server:
+  port: ${PORT}
+
+allowed:
+
+  origins: https://auto-hive.site:*,https://auto-hive.site,http://localhost:4200
+
+review-service:
+  url: http://REVIEW-SERVICE
+
+
+logging:
+  level:
+
+    org.springframework.web: TRACE
+    org.springframework.security: TRACE
+    org.springframework.boot.autoconfigure.security: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    com.netflix.eureka: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG

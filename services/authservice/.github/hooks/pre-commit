@@ -1,0 +1,34 @@
+#!/bin/sh
+
+set -e
+# fail on error 
+
+cd services/authservice
+
+echo "Running pre-commit checks..."
+echo ""
+
+# Run Checkstyle
+echo "Running Checkstyle..."
+mvn checkstyle:checkstyle
+if [ $? -ne 0 ]; then
+    echo "❌ Checkstyle check failed. Commit aborted."
+    exit 1
+fi
+echo "✅ Checkstyle check passed"
+echo ""
+
+# Run Maven tests
+echo "Running Maven tests..."
+mvn test
+if [ $? -ne 0 ]; then
+    echo "❌ Tests failed. Commit aborted."
+    exit 1
+fi
+echo "✅ Tests passed"
+echo ""
+
+
+
+echo "All pre-commit checks passed. Proceeding with commit."
+exit 0

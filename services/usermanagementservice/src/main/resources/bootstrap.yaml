@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: usermanagement-service
+  config:
+    import: "aws-parameterstore:/${spring.application.name}/${spring.profiles.active}/"

@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+          "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+          "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+
+
+<module name="Checker">
+    <!-- Charset for files -->
+    <property name="charset" value="UTF-8"/>
+    <!-- All violations will be treated as errors -->
+    <property name="severity" value="error"/>
+    <!-- Files to check -->
+    <property name="fileExtensions" value="java, properties, xml"/>
+
+  
+
+    <module name="TreeWalker">
+        <!-- === Naming Conventions === -->
+        <module name="ConstantName"/> <!-- Constants must follow UPPER_CASE naming -->
+        <module name="LocalFinalVariableName"/> <!-- Final local vars should follow naming rules -->
+        <module name="LocalVariableName"/> <!-- Enforces naming for local vars -->
+        <module name="MemberName"/> <!-- Enforces naming for instance fields -->
+        <module name="MethodName"/> <!-- Enforces naming for methods -->
+        <module name="PackageName"/> <!-- Enforces package naming conventions -->
+        <module name="ParameterName"/> <!-- Enforces naming for method parameters -->
+        <module name="StaticVariableName"/> <!-- Naming rules for static variables -->
+        <module name="TypeName"/> <!-- Enforces naming for class/interface/enum -->
+
+        <!-- === Import Rules === -->
+        <module name="RedundantImport"/> <!-- Remove duplicate imports -->
+        <module name="UnusedImports">
+            <!-- Do not process unused imports in Javadoc -->
+            <property name="processJavadoc" value="false"/>
+        </module>
+
+
+     
+        <!-- === Modifier Rules === -->
+        <module name="ModifierOrder"/> <!-- Enforce correct order of modifiers (e.g., public static final) -->
+        <module name="RedundantModifier"/> <!-- Flags unnecessary modifiers -->
+
+  
+
+        <!-- === Common Coding Issues === -->
+        <module name="EmptyStatement"/> <!-- Flags unnecessary semicolons -->
+        <module name="EqualsHashCode"/> <!-- Warns if equals() is overridden without hashCode() -->
+        <module name="IllegalInstantiation"/> <!-- Prevents creating instances of certain classes -->
+        <module name="InnerAssignment"/> <!-- Discourages assignments inside expressions -->
+        <module name="MissingSwitchDefault"/> <!-- Warn if switch statement lacks a default case -->
+        <module name="MultipleVariableDeclarations"/> <!-- Disallow declaring multiple vars in one line -->
+        <module name="SimplifyBooleanExpression"/> <!-- Simplifies boolean expressions -->
+        <module name="SimplifyBooleanReturn"/> <!-- Simplifies boolean return statements -->
+
+        <!-- === Class Design === -->
+        <module name="VisibilityModifier"/> <!-- Warns on fields with incorrect visibility -->
+
+        <!-- === Miscellaneous === -->
+        <module name="ArrayTypeStyle"/> <!-- Enforces consistent array type declaration style -->
+        <module name="UpperEll"/> <!-- Warns against using lowercase 'l' instead of uppercase 'L' for long literals -->
+    </module>
+</module>

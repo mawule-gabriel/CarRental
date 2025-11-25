@@ -1,0 +1,15 @@
+package com.crs.vehicleservice.enums;
+
+public enum MaintenanceType {
+    OIL_CHANGE,
+    TIRE_ROTATION,
+    BRAKE_INSPECTION,
+    TRANSMISSION_SERVICE,
+    ENGINE_TUNE_UP,
+    BATTERY_REPLACEMENT,
+    FLUID_CHECK,
+    WHEEL_ALIGNMENT,
+    AC_SERVICE,
+    FULL_INSPECTION,
+    ROUTINE_CHECK
+}

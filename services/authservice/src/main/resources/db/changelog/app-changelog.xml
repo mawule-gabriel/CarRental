@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+       <include file="db/changelog/scripts/create_Role.sql"/>
+       <include file="db/changelog/scripts/create_users.sql"/>
+       <include file="/db/changelog/scripts/create_account_verification_token.sql"/>
+       <include file="/db/changelog/scripts/insert_roles.sql"/>
+       <include file="/db/changelog/scripts/create_reset_token.sql"/>
+       <include file="/db/changelog/scripts/users_date_to_time_stamps.sql"/>
+       <include file="/db/changelog/scripts/verificationtokens_correct_date_to_timestamps.sql"/>
+       <include file="/db/changelog/scripts/reset_token_correct_to_timestamps.sql"/>
+       <include file="/db/changelog/scripts/inset_more_roles.sql"/>
+       <include file="/db/changelog/scripts/remove_first_and_last_names_column.sql"/>
+       <include file="/db/changelog/scripts/add_outlet_and_company_colums_to_users.sql"/>
+
+</databaseChangeLog>

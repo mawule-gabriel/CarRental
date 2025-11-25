@@ -1,0 +1,6 @@
+/.idea/
+.github/workflows/service-pipeline copy.yml
+
+### IntelliJ IDEA ###
+.idea
+devops/deployed_services_metadata.txt

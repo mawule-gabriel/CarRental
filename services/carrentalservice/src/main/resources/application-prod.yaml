@@ -1,0 +1,93 @@
+server:
+
+  port: ${PORT}
+
+
+
+eureka:
+  client:
+    serviceUrl:
+
+      defaultZone: ${DEFAULT_ZONE}
+  instance:
+
+    hostname: ${HOSTNAME}
+    prefer-ip-address: ${PREFER_IP_ADDRESS}
+
+
+
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${DB_ENDPOINT}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+
+
+
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+
+    username: ${EMAIL_USERNAME}
+
+    password: ${EMAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+      transport:
+        protocol: smtp
+
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/app-changelog.xml
+
+
+
+
+app:
+  vehicle-service-url: http://VEHICLE-SERVICE/api/cars/
+  user-service-url: http://USER-MANAGEMENT-SERVICE/api/v1/management/public/outlet/{outletId}/promotions/running
+
+
+  paystack-url: ${PAYSTACK_URL}
+
+  api-key: ${API_KEY}
+
+  secret-key: ${API_KEY}
+
+
+  callback-url: ${CALLBACK_URL}
+
+
+
+
+logging:
+  level:
+    org.springframework.web: TRACE
+    org.springframework.security: TRACE
+
+
+

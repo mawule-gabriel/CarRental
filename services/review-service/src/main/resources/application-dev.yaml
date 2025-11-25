@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: review-service
+  datasource:
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    url: ${SPRING_DATASOURCE_URL}
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER_CLASS_NAME}
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO}
+    properties:
+      hibernate:
+        database-platform: ${SPRING_JPA_PROPERTIES_HIBERNATE_DATABASE_PLATFORM}
+  servlet:
+    multipart:
+      max-file-size: ${SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE}
+
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+
+aws:
+  s3:
+    region: ${AWS_S3_REGION}
+    bucket:
+      name: ${AWS_S3_BUCKET_NAME}
+
+cors:
+  allowed-origins:
+    -https://auto-hive.site:*
+    -https://auto-hive.site
+
+booking-service:
+  url: http://localhost:8080/api/v1
+
+springdoc:
+  swagger-ui:
+    path: /review-service/swagger-ui
+  api-docs:
+    path: /review-service/reviews-docs
+
+logging:
+  level:
+    org.springframework.web: TRACE
+    org.springframework.security: TRACE
+    org.springframework.boot.autoconfigure.security: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    com.netflix.eureka: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+
+server:
+  port: 8091

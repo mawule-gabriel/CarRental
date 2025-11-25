@@ -1,0 +1,77 @@
+spring:
+  application:
+
+    name: review-service
+
+
+  datasource:
+    url: ${DB_ENDPOINT}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+
+      ddl-auto: update
+    properties:
+      hibernate:
+
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+
+  servlet:
+    multipart:
+      max-file-size: 20MB
+
+cors:
+  allowed-origins:
+    https://auto-hive.site:*
+    https://auto-hive.site
+
+aws:
+  s3:
+    region: us-east-1
+    bucket:
+      name: {S3_BUCKET_NAME}
+
+
+eureka:
+  client:
+    # enabled: true
+    serviceUrl:
+
+      defaultZone: ${DEFAULT_ZONE}
+  instance:
+    # hostname: ${HOSTNAME}
+    hostname: ${HOSTNAME}
+    prefer-ip-address: ${PREFER_IP_ADDRESS}
+
+booking-service:
+  url: https://auto-hive.site/api/v1
+
+logging:
+  level:
+    org.springframework.web: TRACE
+    org.springframework.security: TRACE
+    org.springframework.boot.autoconfigure.security: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    com.netflix.eureka: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+
+springdoc:
+  swagger-ui:
+    path: /review-service/swagger-ui
+  api-docs:
+    path: /review-service/reviews-docs
+
+server:
+  # port: 8090
+  port: ${PORT}

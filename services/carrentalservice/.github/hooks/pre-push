@@ -1,0 +1,75 @@
+#!/bin/sh
+
+set -e
+# fail on error 
+
+cd services/companyservice
+
+echo "Running pre-push checks..."
+echo ""
+
+# This hook validates branch names according to the project's convention
+#
+# Valid types are:
+#   feature/ - for new features
+#   bugfix/  - for bug fixes
+#   hotfix/  - for urgent fixes
+#   release/ - for release branches
+#
+# The branch name must be in the format:
+#   type/CRS-<ticket-id>-description
+# Where:
+#   type: feature, bugfix, hotfix, release
+#   <ticket-id>: a number (e.g., 56)
+#   description: lowercase, numbers, hyphens
+#
+# Examples of valid branch names:
+#   feature/CRS-56-company-conf
+#   bugfix/CRS-123-fix-login
+#   hotfix/CRS-7-urgent-patch
+#   release/CRS-100-v1.2.0
+#
+# The hook will prevent pushing if the branch name doesn't follow the convention
+
+# Get the current branch name
+BRANCH_NAME=$(git symbolic-ref --short HEAD)
+
+# Skip validation for main/master and develop branches
+if [ "$BRANCH_NAME" = "main" ] || [ "$BRANCH_NAME" = "dev" ]; then
+  exit 0
+fi
+
+# Check if branch name follows the convention
+if ! echo "$BRANCH_NAME" | grep -Eq "^(feature|bugfix|hotfix|release)/CRS-[0-9]+-[a-z0-9-]+$"; then
+  echo "❌ Error: Branch name '$BRANCH_NAME' does not follow the naming convention"
+  echo "Branch names should be in the format: type/CRS-<ticket-id>-description"
+  echo "Valid types: feature, bugfix, hotfix, release"
+  echo "Example: feature/CRS-56-company-conf"
+  exit 1
+fi
+
+echo "✅ Branch name validation passed"
+exit 0 
+
+# Build the project
+echo "Building Maven project..."
+mvn clean compile
+if [ $? -ne 0 ]; then
+  echo "Build failed. Push aborted."
+  exit 1
+fi
+echo "Build successful."
+echo ""
+
+# Optionally run tests as well
+echo "Running tests..."
+mvn test
+if [ $? -ne 0 ]; then
+  echo "Tests failed. Push aborted."
+  exit 1
+fi
+echo "Tests passed."
+echo ""
+
+echo "All pre-push checks passed. Proceeding with push."
+exit 0

@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: discovery-service
+
+server:
+  port: ${PORT}
+
+eureka:
+  instance:
+    hostname: ${HOSTNAME}
+    prefer-ip-address: false  
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: ${DEFAULT_ZONE}
+
+logging:
+  level:
+  
+    org.springframework.web: TRACE
+    org.springframework.security: TRACE
+    org.springframework.boot.autoconfigure.security: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    com.netflix.eureka: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG

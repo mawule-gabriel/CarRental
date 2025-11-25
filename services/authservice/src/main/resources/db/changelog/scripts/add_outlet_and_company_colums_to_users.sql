@@ -1,0 +1,3 @@
+ALTER TABLE "user"
+    ADD COLUMN company_id VARCHAR(255) NULL,
+    ADD COLUMN outlet_id VARCHAR(255)  NULL;

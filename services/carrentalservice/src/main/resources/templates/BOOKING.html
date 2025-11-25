@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Booking Confirmation</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #fff;
+            border: 2px solid #215cf3;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: #fff;
+            padding: 20px 25px 15px 25px;
+            border-bottom: 2px dotted #215cf3;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .header-text {
+            color: #2164f3;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .content {
+            padding: 25px;
+        }
+
+        .title-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 25px;
+        }
+
+        .title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+            line-height: 1.3;
+        }
+
+        .title-icon {
+            width: 60px;
+            height: 40px;
+            flex-shrink: 0;
+        }
+
+        .divider {
+            width: 100%;
+            height: 2px;
+            background: repeating-linear-gradient(
+                    to right,
+                    #2152f3 0px,
+                    #2152f3 8px,
+                    transparent 8px,
+                    transparent 16px
+            );
+            margin: 25px 0;
+        }
+
+        .greeting {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .message {
+            font-size: 16px;
+            margin-bottom: 25px;
+            line-height: 1.5;
+            color: #333;
+        }
+
+        .booking-details {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .booking-details h3 {
+            margin: 0 0 15px 0;
+            font-size: 18px;
+            color: #1b55f1;
+            font-weight: 600;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .detail-label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .detail-value {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .booking-reference {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1b55f1;
+            margin-bottom: 15px;
+            padding: 12px;
+            background-color: #fff;
+            border-radius: 6px;
+            border: 2px solid #1b55f1;
+            text-align: center;
+        }
+
+        .payment-success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .manage-booking {
+            margin-bottom: 20px;
+        }
+
+        .manage-booking a {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #074fc0;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.3s ease;
+        }
+
+        .manage-booking a:hover {
+            background-color: #194dd2;
+        }
+
+        .notice {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .contact-info {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .contact-info h4 {
+            margin: 0 0 8px 0;
+            color: #856404;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .contact-info p {
+            margin: 0;
+            font-size: 14px;
+            color: #856404;
+        }
+
+        .regards {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .team-name {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .footer {
+            border-top: 2px dotted #0858bd;
+            padding: 20px 25px;
+            background-color: #fff;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .footer-brand-icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .footer-brand-text {
+            color: #214bf3;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .copyright {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 12px;
+        }
+
+        .social-icons {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .social-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            text-decoration: none;
+        }
+
+        .social-icon.linkedin {
+            background-color: #0039b5;
+            color: white;
+        }
+
+        .social-icon.twitter {
+            background-color: #1d48f2;
+            color: white;
+        }
+
+        .social-icon.facebook {
+            background-color: #182af2;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <svg class="header-icon" fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M19 17H21C21.6 17 22 16.6 22 16V13C22 12.1 21.3 11.3 20.5 11.1C18.7 10.6 16 10 16 10C16 10 14.7 8.6 13.8 7.7C13.3 7.3 12.7 7 12 7H5C4.4 7 3.9 7.4 3.6 7.9L2.2 10.8C2.06758 11.1862 2 11.5917 2 12V16C2 16.6 2.4 17 3 17H5M19 17C19 18.1046 18.1046 19 17 19C15.8954 19 15 18.1046 15 17M19 17C19 15.8954 18.1046 15 17 15C15.8954 15 15 15.8954 15 17M5 17C5 18.1046 5.89543 19 7 19C8.10457 19 9 18.1046 9 17M5 17C5 15.8954 5.89543 15 7 15C8.10457 15 9 15.8954 9 17M9 17H15"
+                  stroke="#0059CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+        </svg>
+        <div class="header-text">AutoHive</div>
+    </div>
+
+    <div class="content">
+        <div class="title-section">
+            <h1 class="title">Booking<br>Confirmation</h1>
+            <svg class="title-icon" fill="none" height="40" viewBox="0 0 60 40" width="60" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 32H52C53.1 32 54 31.1 54 30V18C54 17.4 53.6 16.9 53.1 16.7L46 14L42 10C41.4 9.4 40.6 9 39.8 9H20.2C19.4 9 18.6 9.4 18 10L14 14L6.9 16.7C6.4 16.9 6 17.4 6 18V30C6 31.1 6.9 32 8 32Z"
+                      fill="#0059CD" fill-opacity="0.8"/>
+                <circle cx="16" cy="32" fill="#1b55f1" r="4"/>
+                <circle cx="44" cy="32" fill="#1b55f1" r="4"/>
+                <path d="M20 20H40" stroke="white" stroke-linecap="round" stroke-width="2"/>
+                <path d="M24 24H36" stroke="white" stroke-linecap="round" stroke-width="2"/>
+            </svg>
+        </div>
+
+        <div class="divider"></div>
+        <div class="payment-success">
+            <svg fill="none" height="20" viewBox="0 0 20 20" width="20" xmlns="http://www.w3.org/2000/svg">
+                <path d="M16.667 5L7.5 14.167L3.333 10" stroke="#155724" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+            </svg>
+            <span><strong>Payment Successful!</strong> Your booking has been confirmed.</span>
+        </div>
+        <p class="message">Thank you for choosing AutoHive! Your rental booking has been successfully confirmed and payment processed. Below are your
+            booking details:</p>
+
+        <div class="booking-reference" th:text="${bookingCode}">AH-2025-001234</div>
+        <div class="booking-details">
+            <h3>Booking Details</h3>
+            <div class="detail-row">
+                <span class="detail-label">Vehicle:</span>
+                <span class="detail-value" th:text="${vehicleName}">2024 Toyota Camry</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">License Plate:</span>
+                <span class="detail-value" th:text="${licensePlate}">ABC-1234</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Pick-up Date:</span>
+                <span class="detail-value" th:text="${pickupDate}">January 25, 2025</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Return Date:</span>
+                <span class="detail-value" th:text="${returnDate}">January 30, 2025</span>
+            </div>
+
+            <div class="detail-row">
+                <span class="detail-label">Total Duration:</span>
+                <span class="detail-value" th:text="|${rentalDuration} days|">5 days</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Total Amount:</span>
+                <span class="detail-value" th:text="|${totalAmount} GHC|">$275.00</span>
+            </div>
+        </div>
+        <p class="notice">You will receive a reminder email 24 hours before your pick-up time with additional instructions.</p>
+
+        <p class="regards">Thank you for choosing AutoHive!</p>
+        <p class="team-name">The AutoHive Team</p>
+    </div>
+
+    <div class="footer">
+        <div class="footer-brand">
+            <svg class="footer-brand-icon" fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M19 17H21C21.6 17 22 16.6 22 16V13C22 12.1 21.3 11.3 20.5 11.1C18.7 10.6 16 10 16 10C16 10 14.7 8.6 13.8 7.7C13.3 7.3 12.7 7 12 7H5C4.4 7 3.9 7.4 3.6 7.9L2.2 10.8C2.06758 11.1862 2 11.5917 2 12V16C2 16.6 2.4 17 3 17H5M19 17C19 18.1046 18.1046 19 17 19C15.8954 19 15 18.1046 15 17M19 17C19 15.8954 18.1046 15 17 15C15.8954 15 15 15.8954 15 17M5 17C5 18.1046 5.89543 19 7 19C8.10457 19 9 18.1046 9 17M5 17C5 15.8954 5.89543 15 7 15C8.10457 15 9 15.8954 9 17M9 17H15"
+                      stroke="#0059CD" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+            </svg>
+            <div class="footer-brand-text">AutoHive</div>
+        </div>
+        <div class="copyright">© 2025 AutoHive. All rights reserved</div>
+        <div class="social-icons">
+            <a href="#">
+                <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M11.975 1.71875C6.46589 1.71875 2 6.18464 2 11.6938C2 17.2029 6.46589 21.6688 11.975 21.6688C17.4841 21.6688 21.95 17.2029 21.95 11.6938C21.95 6.18464 17.4841 1.71875 11.975 1.71875ZM9.5332 15.8282H7.51327V9.3278H9.5332V15.8282ZM8.51077 8.5298C7.87278 8.5298 7.46027 8.07781 7.46027 7.5188C7.46027 6.94835 7.88525 6.50987 8.53674 6.50987C9.18823 6.50987 9.58723 6.94835 9.5997 7.5188C9.5997 8.07781 9.18823 8.5298 8.51077 8.5298ZM16.9105 15.8282H14.8906V12.2258C14.8906 11.3872 14.5976 10.8178 13.8671 10.8178C13.3092 10.8178 12.9777 11.2033 12.8312 11.5743C12.7772 11.7062 12.7636 11.8933 12.7636 12.0792V15.8271H10.7427V11.4007C10.7427 10.5892 10.7167 9.91072 10.6897 9.32677H12.4447L12.5371 10.2297H12.5777C12.8437 9.80577 13.4951 9.18026 14.5851 9.18026C15.9141 9.18026 16.9105 10.0707 16.9105 11.9847V15.8282Z"
+                          fill="#11161C" fill-opacity="0.7"/>
+                </svg>
+            </a>
+            <a href="#">
+                <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M13.0819 10.712L8.29587 4.002C8.24037 3.92404 8.16702 3.86049 8.08195 3.81666C7.99689 3.77282 7.90257 3.74996 7.80687 3.75H5.28087C5.17077 3.75014 5.06283 3.78057 4.96888 3.83797C4.87492 3.89536 4.79856 3.9775 4.74817 4.07539C4.69778 4.17328 4.6753 4.28315 4.68318 4.39296C4.69107 4.50278 4.72901 4.60831 4.79287 4.698L10.9199 13.288M13.0819 10.712L19.2089 19.302C19.2727 19.3917 19.3107 19.4972 19.3186 19.607C19.3264 19.7169 19.304 19.8267 19.2536 19.9246C19.2032 20.0225 19.1268 20.1046 19.0329 20.162C18.9389 20.2194 18.831 20.2499 18.7209 20.25H16.1949C16.0992 20.25 16.0049 20.2272 15.9198 20.1833C15.8347 20.1395 15.7614 20.076 15.7059 19.998L10.9199 13.288M13.0819 10.712L18.9239 3.75M10.9199 13.288L5.07787 20.25"
+                          stroke="#11161C" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.7" stroke-width="1.5"/>
+                </svg>
+            </a>
+            <a href="#">
+                <svg fill="none" height="24" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 12C22 6.48 17.52 2 12 2C6.48 2 2 6.48 2 12C2 16.84 5.44 20.87 10 21.8V15H8V12H10V9.5C10 7.57 11.57 6 13.5 6H16V9H14C13.45 9 13 9.45 13 10V12H16V15H13V21.95C18.05 21.45 22 17.19 22 12Z"
+                          fill="#11161C" fill-opacity="0.7"/>
+                </svg>
+            </a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

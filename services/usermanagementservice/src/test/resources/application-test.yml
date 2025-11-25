@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: usermanagementservice
+
+  autoconfigure:
+    exclude:
+      - io.awspring.cloud.autoconfigure.s3.S3AutoConfiguration
+
+  # Disable SQS entirely
+  cloud:
+    aws:
+      sqs:
+        enabled: false
+
+  # Test database configuration - using H2 in-memory
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+
+  # Disable Flyway for tests (since we're using create-drop)
+  flyway:
+    enabled: false
+
+  # Mock email configuration for tests
+  mail:
+    host: localhost
+    port: 2525
+    username: test@example.com
+    password: testpassword
+    from: test@example.com
+
+# Eureka disabled
+eureka:
+  client:
+    enabled: false
+
+# Test queue configuration
+app:
+  sqs:
+    queues:
+      company-creation: test-company-creation-queue
+      customer: test-customer-queue
+      employee-invite: test-employee-invite-queue
+      email-verification-queue: test-email-verification-queue
+
+# Test logging
+logging:
+  level:
+    org.springframework: WARN
+    com.example.usermanagement: DEBUG
+    root: WARN
+
+# Test AWS configuration
+aws:
+  region: eu-west-1
+  s3:
+    bucket: test-customerlicense
+
+vehicleservice:
+  url: http://localhost:8080/api/vehicles
+
+review-service:
+  url: http://REVIEW-SERVICE

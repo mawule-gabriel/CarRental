@@ -1,0 +1,106 @@
+server:
+  port: ${PORT}
+
+
+
+eureka:
+  client:
+    serviceUrl:
+
+      defaultZone: ${DEFAULT_ZONE}
+  instance:
+  
+    hostname: ${HOSTNAME}
+    prefer-ip-address: ${PREFER_IP_ADDRESS}
+
+
+
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${DB_ENDPOINT} 
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+
+    username: ${EMAIL_USERNAME}
+
+    password: ${EMAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+      transport:
+        protocol: smtp
+
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/app-changelog.xml
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+
+
+  cloud:
+    aws:
+      region:
+        static: us-east-1
+
+
+app:
+  s3:
+    bucket: ${S3_BUCKET_NAME}
+  verification-base-url: ${VERIFICATION_BASE_URL}
+  redirect-url: ${REDIRECT_URL}
+  frontend-reset-url: ${FRONTEND_REST_URL}
+  backend-reset-endpoint: ${BACKEND_RESET_ENDPOINT}
+
+
+
+
+
+
+
+
+
+
+
+
+
+rsa:
+  public-key: ${RSA_PUBLIC_KEY}
+  private-key: ${RSA_PRIVATE_KEY}
+
+logging:
+  level:
+    org.springframework.web: TRACE
+    org.springframework.security: TRACE
+    org.springframework.boot.autoconfigure.security: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    com.netflix.eureka: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+
+
+

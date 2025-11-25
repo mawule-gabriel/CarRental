@@ -1,0 +1,123 @@
+spring:
+  application:
+    name: user-management-service
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+#          issuer-uri: http://localhost:8080
+#          jwk-set-uri: http://localhost:8080/.well-known/jwks.json
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+
+
+  cloud:
+    aws:
+      region:
+        static: eu-west-1
+
+
+  # Database configuration
+  datasource:
+    url: jdbc:postgresql://localhost:5436/${POSTGRES_DB}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  # Flyway configuration
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    url: jdbc:postgresql://localhost:5436/${POSTGRES_DB}
+    user: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+    validate-on-migrate: false
+
+  # Email configuration
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    from: ${MAIL_USERNAME}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  # Thymeleaf configuration
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    cache: false
+
+
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+
+
+
+
+    instance:
+      prefer-ip-address: true
+
+
+app:
+  sqs:
+    queues:
+      company-creation: company-creation-queue
+      customer: customer-queue
+      employee-invite: employee-invite-queue
+      email-verification-queue: email-verification-queue
+      employee-outlet-association: employee-outlet-association-queue
+      employee-outlet-auth: employee-outlet-auth-queue
+      company-verification: company-info-queue
+      company-deletion: company-deletion-queue
+      outlet-deactivation: outlet-deactivation-queue
+      employee-deletion: employee-deletion-queue
+# Logging configuration
+logging:
+  level:
+    org.springframework.web: TRACE
+    org.springframework: INFO
+    com.example.usermanagement: DEBUG
+    io.awspring.cloud.sqs: DEBUG
+    org.springframework.messaging: DEBUG
+    org.springframework.security: TRACE
+
+
+aws:
+  region: eu-west-1
+  s3:
+    bucket: autohive-bucket
+
+vehicleservice:
+  url: http://localhost:8080/api/vehicles
+
+review-service:
+  url: http://REVIEW-SERVICE
+
+server:
+  port: 8082
+
+allowed:
+  origins: http://localhost:4200,https://j7k0f9jg-8082.uks1.devtunnels.ms
+
+
+

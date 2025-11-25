@@ -1,0 +1,62 @@
+spring:
+  application:
+    name: review-service
+
+  datasource:
+    url: jdbc:h2:mem:testdb
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+    show-sql: true
+
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+  mail:
+    host: smtp.gmail.com
+    port: 2525
+    username: test@example.com
+    password: testpassword
+    from: test@example.com
+  servlet:
+    multipart:
+      max-file-size: 20MB
+
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+    fetch-registry: false
+    register-with-eureka: false
+
+cors:
+  allowed-origins:
+    https://auto-hive.site:*
+    https://auto-hive.site
+
+booking-service:
+  url: http://localhost:8080/api/v1
+
+springdoc:
+  swagger-ui:
+    path: /review-service/swagger-ui.html
+
+aws:
+  s3:
+    region: ${AWS_S3_REGION}
+    bucket:
+      name: ${AWS_S3_BUCKET_NAME}
+
+server :
+  port: 8090

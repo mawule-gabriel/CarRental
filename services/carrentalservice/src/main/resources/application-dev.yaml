@@ -1,0 +1,103 @@
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+
+  instance:
+    prefer-ip-address: false
+
+spring:
+  application:
+    name: carrental-service
+  datasource:
+    url: jdbc:postgresql://localhost:5438/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+
+
+  security:
+    oauth2:
+      resource-server:
+        jwt:
+          issuer-uri: http://AUTH-SERVICE
+          jwk-set-uri: http://AUTH-SERVICE/well-known/jwks.json
+
+
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_NAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+      transport:
+        protocol: smtp
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/app-changelog.xml
+
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 20MB
+
+
+
+
+app:
+  vehicle-service-url: http://VEHICLE-SERVICE/api/cars/
+  user-service-url: http://USER-MANAGEMENT-SERVICE/api/v1/management/public/outlet/{outletId}/promotions/running
+
+  paystack-url: https://api.paystack.co/transaction/initialize
+
+  api-key: ${API_KEY}
+
+  secret-key: ${API_KEY}
+
+  callback-url: https://auto-hive.site
+
+
+
+
+
+
+
+
+
+logging:
+  level:
+    org.springframework.web: DEBUG
+    org.springframework.security: TRACE
+
+
+
+
+
+
+server:
+  port: 8085
+
+
+
+
+
+

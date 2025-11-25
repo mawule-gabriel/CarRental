@@ -1,0 +1,5 @@
+ALTER TABLE "user"
+ALTER COLUMN updated_at TYPE TIMESTAMP,
+ALTER COLUMN created_at TYPE TIMESTAMP,
+ALTER COLUMN deleted_at TYPE TIMESTAMP,
+ALTER  temporary_password_expires_at TYPE TIMESTAMP;

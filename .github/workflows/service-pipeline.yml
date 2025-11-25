@@ -1,0 +1,645 @@
+# This workflow handles CI/CD for multiple microservices
+# It runs on push to main/dev branches and on pull requests
+# Only triggers when changes are made in the services directory
+name: Service Pipeline
+
+on:
+  push:
+    branches: ['dev', 'main']
+    # Specifies the branches ('dev' and 'main') that trigger the workflow on push events
+    paths:
+      - 'services/**'
+      # Limits the workflow to trigger only when files in the 'services' directory or its subdirectories are modified
+  pull_request:
+    branches: [ 'dev', 'main' ]
+    # Specifies the target branches ('dev' and 'main') for pull requests that trigger the workflow
+    paths:
+      - 'services/**'
+      # Limits pull request triggers to changes in the 'services' directory or its subdirectories
+
+permissions:
+  actions: read
+  # Allows the workflow to read metadata about other GitHub Actions workflows and runs in the same repo.
+  security-events: write
+  # Allows the workflow to upload security analysis results, like: sarif report files
+  id-token: write
+  # Allows the workflow to request an OpenID Connect (OIDC) token, needed for role assumption on AWS
+  contents: read
+  # Allows the workflow to read repository content
+
+jobs:
+  detect-changes:
+    runs-on: [self-hosted, Linux, X64]
+
+    # Specifies that this job runs on the latest Ubuntu runner provided by GitHub Actions
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      # Defines an output parameter 'matrix' that will store the JSON matrix of changed services for use in dependent jobs
+    steps:
+      - uses: actions/checkout@v4
+        # Checks out the repository code using the v4 version of the checkout action
+        with:
+          fetch-depth: 0
+          # Fetches the entire commit history to allow comparison of changes
+          token: ${{ secrets.CRS_ACCES_TOKEN }}
+          # Uses a custom access token stored in GitHub Secrets for authentication
+      - name: Detect changed services
+        # Names the step for clarity in workflow logs
+        id: set-matrix
+        # Assigns an ID to reference this step's outputs later
+        run: |
+          ALL_SERVICES=()
+          # Initializes an empty array to store all service names found in the services directory
+          for service in services/*/; do
+            # Iterates through all directories in the 'services' directory
+            if [ -f "$service/pom.xml" ]; then
+              # Checks if a pom.xml file exists in the service directory to confirm it's a valid Maven project
+              service_name=$(basename "$service")
+              # Extracts the service name from the directory path
+              ALL_SERVICES+=("$service_name")
+              # Adds the service name to the ALL_SERVICES array
+            fi
+          done
+          
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            # Checks if the event triggering the workflow is a pull request
+            CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }} HEAD)
+            # Lists changed files by comparing the pull request's base branch with the HEAD of the PR
+          elif [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            # Checks if this is the initial commit (no previous commit SHA)
+            CHANGED_FILES=$(git ls-tree -r --name-only HEAD)
+            # Lists all files in the current commit for the initial commit case
+          else
+            # Handles regular push events with a previous commit
+            CHANGED_FILES=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }})
+            # Lists changed files by comparing the previous commit SHA with the current commit SHA
+          fi
+          
+          CHANGED_SERVICES=()
+          # Initializes an empty array to store the names of services with changed files
+          for service in "${ALL_SERVICES[@]}"; do
+            # Iterates through all identified services
+            if echo "$CHANGED_FILES" | grep -q "services/$service/"; then
+              # Checks if any changed files belong to the current service's directory
+              CHANGED_SERVICES+=("$service")
+              # Adds the service name to the CHANGED_SERVICES array if changes are detected
+            fi
+          done
+          
+          if [ ${#CHANGED_SERVICES[@]} -eq 0 ]; then
+            # Checks if no services have changed
+            echo "No services changed"
+            # Outputs a message indicating no services were modified
+            echo "matrix={\"service\":[]}" >> $GITHUB_OUTPUT
+            # Sets an empty matrix output to indicate no services need processing
+          else
+            # Handles the case where services have changed
+            echo "Changed services: ${CHANGED_SERVICES[*]}"
+            # Outputs the list of changed services for logging
+            SERVICES_JSON=$(printf '"%s",' "${CHANGED_SERVICES[@]}" | sed 's/,$//')
+            # Converts the changed services array into a JSON array string
+            echo "matrix={\"service\":[$SERVICES_JSON]}" >> $GITHUB_OUTPUT
+            # Sets the matrix output with the JSON array of changed services
+          fi
+
+          echo "All services: ${ALL_SERVICES[*]}"
+          # Outputs the full list of detected services for logging
+          echo "Changed files:"
+          # Outputs a header for the list of changed files
+          echo "$CHANGED_FILES"
+          # Outputs the list of changed files for debugging
+
+  sonarqube-analysis:
+    needs: detect-changes
+    # Specifies that this job depends on the completion of the detect-changes job
+    if: ${{ fromJson(needs.detect-changes.outputs.matrix).service != '[]' && fromJson(needs.detect-changes.outputs.matrix).service != '' }}
+    # Only runs if the detect-changes job found changed services (non-empty matrix)
+    runs-on: [self-hosted, Linux, X64]
+
+    # Runs this job on the latest Ubuntu runner
+    strategy:
+      matrix:
+        service: ${{ fromJson(needs.detect-changes.outputs.matrix).service }}
+        # Dynamically generates a matrix of services to analyze based on the detect-changes output
+    steps:
+      - name: Debug Matrix
+        # Names the step for debugging the matrix output
+        run: |
+          echo "Matrix output from detect-changes:"
+          # Outputs the raw matrix output from the detect-changes job
+          echo "${{ needs.detect-changes.outputs.matrix }}"
+          # Displays the matrix JSON for debugging
+          echo "Parsed service:"
+          # Outputs a header for the parsed service list
+          echo "${{ fromJson(needs.detect-changes.outputs.matrix).service }}"
+          # Displays the parsed list of services from the matrix
+      - uses: actions/checkout@v4
+        # Checks out the repository code using the v4 checkout action
+        with:
+          fetch-depth: 0
+          # Fetches the entire commit history for analysis
+          token: ${{ secrets.CRS_ACCES_TOKEN }}
+          # Uses a custom access token for authentication
+      - name: Set up JDK 21
+        # Names the step for setting up the Java Development Kit
+        uses: actions/setup-java@v3
+        # Uses the v3 version of the setup-java action
+        with:
+          java-version: '21'
+          # Specifies Java version 21 for the build environment
+          distribution: 'temurin'
+          # Uses the Eclipse Temurin distribution of the JDK
+          cache: 'maven'
+          # Enables caching of Maven dependencies to speed up builds
+      - name: Cache SonarQube packages
+        # Names the step for caching SonarQube-related files
+        uses: actions/cache@v4
+        # Uses the v4 version of the cache action
+        with:
+          path: ~/.sonar/cache
+          # Specifies the path to cache SonarQube data
+          key: ${{ runner.os }}-sonar
+          # Generates a cache key based on the runner's operating system
+          restore-keys: ${{ runner.os }}-sonar
+          # Allows restoring from the same cache key if exact match is unavailable
+      - name: Build and analyze
+        # Names the step for building the service and running SonarQube analysis
+        working-directory: services/${{ matrix.service }}
+        # Sets the working directory to the specific service's directory
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          # Sets the SonarQube authentication token from GitHub Secrets
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          # Sets the SonarQube server URL from GitHub Secrets
+        run: |
+          mvn -B clean verify sonar:sonar \
+          -Dsonar.projectKey=com.crsmicroservices:${{ matrix.service }} \
+          -Dsonar.projectName="CRS ${{ matrix.service }}" \
+          -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }} \
+          -Dsonar.login=${{ secrets.SONAR_TOKEN }} \
+          -Dsonar.java.binaries=target/classes \
+          -Dsonar.java.test.binaries=target/test-classes \
+          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
+          -Dsonar.working.directory=.scannerwork \
+          -Dsonar.qualitygate.wait=true
+      - name: SonarQube Quality Gate Check
+        # Names the step for checking the SonarQube quality gate status
+        uses: sonarsource/sonarqube-quality-gate-action@master
+        # Uses the SonarQube quality gate action from the master branch
+        timeout-minutes: 5
+        # Sets a timeout of 5 minutes for the quality gate check
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          # Provides the SonarQube authentication token
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          # Provides the SonarQube server URL
+        with:
+          scanMetadataReportFile: services/${{ matrix.service }}/.scannerwork/report-task.txt
+          # Specifies the path to the SonarQube scan metadata report
+      - name: Display Quality Gate Details
+        # Names the step for displaying details if the quality gate fails
+        if: failure()
+        # Only runs if the previous step (quality gate check) fails
+        working-directory: services/${{ matrix.service }}
+        # Sets the working directory to the specific service's directory
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          # Provides the SonarQube authentication token
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          # Provides the SonarQube server URL
+        run: |
+          echo "⚠️ Quality Gate failed!"
+          # Outputs a warning message indicating quality gate failure
+          PROJECT_KEY="com.crsmicroservices:${{ matrix.service }}"
+          # Constructs the SonarQube project key for the service
+          echo "View details at: ${SONAR_HOST_URL}/dashboard?id=${PROJECT_KEY}"
+          # Outputs a URL to view detailed quality gate results
+
+  build-and-test:
+    needs: [detect-changes, sonarqube-analysis]
+    # Specifies that this job depends on the detect-changes and sonarqube-analysis jobs
+    if: ${{ fromJson(needs.detect-changes.outputs.matrix).service != '[]' }}
+    # Only runs if the detect-changes job found changed services
+    runs-on: [self-hosted, Linux, X64]
+
+    # Runs this job on the latest Ubuntu runner
+    strategy:
+      matrix:
+        service: ${{ fromJson(needs.detect-changes.outputs.matrix).service }}
+        # Dynamically generates a matrix of services to build and test
+    steps:
+      - uses: actions/checkout@v4
+        # Checks out the repository code using the v4 checkout action
+        with:
+          token: ${{ secrets.CRS_ACCES_TOKEN }}
+          # Uses a custom access token for authentication
+      - name: Set up JDK 21
+        # Names the step for setting up the Java Development Kit
+        uses: actions/setup-java@v3
+        # Uses the v3 version of the setup-java action
+        with:
+          java-version: '21'
+          # Specifies Java version 21 for the build environment
+          distribution: 'temurin'
+          # Uses the Eclipse Temurin distribution of the JDK
+          cache: 'maven'
+          # Enables caching of Maven dependencies
+      - name: Check for sensitive data
+        # Names the step for scanning source files for sensitive data
+        working-directory: services/${{ matrix.service }}
+        # Sets the working directory to the specific service's directory
+        run: |
+          echo "Checking for sensitive data in ${{ matrix.service }}..."
+          # Outputs a message indicating the start of the sensitive data check
+          SENSITIVE_PATTERNS=(
+            "password"
+            "secret"
+            "key"
+            "token"
+            "api[_-]?key"
+            "aws[_-]?key"
+            "private[_-]?key"
+            "jwt[_-]?secret"
+            "database[_-]?password"
+            "spring[_-]?datasource[_-]?password"
+            "spring[_-]?security[_-]?oauth2[_-]?client[_-]?secret"
+          )
+          # Defines an array of patterns to search for potential sensitive data
+          FOUND=false
+          # Initializes a flag to track if sensitive data is found
+          for pattern in "${SENSITIVE_PATTERNS[@]}"; do
+            # Iterates through each sensitive pattern
+            if grep -r -i -E "(?<!@Value\(\"\${)(?<!System\.getenv\()($pattern)" \
+              # Searches for the pattern, excluding matches in Spring's @Value or System.getenv
+              --include="*.java" \
+              # Includes Java source files in the search
+              --include="*.properties" \
+              # Includes properties files in the search
+              --include="*.yml" \
+              # Includes YAML files in the search
+              --include="*.yaml" \
+              # Includes additional YAML files in the search
+              --include="*.xml" \
+              # Includes XML files in the search
+              --include="*.json" \
+              # Includes JSON files in the search
+              --exclude="*Test.java" \
+              # Excludes test Java files from the search
+              --exclude="*Tests.java" \
+              # Excludes additional test Java files from the search
+              --exclude-dir="target" \
+              # Excludes the target directory (build output)
+              .; then
+              # Checks if the pattern was found
+              echo "❌ Error: Potential sensitive data found for pattern '$pattern'!"
+              # Outputs an error message for the found pattern
+              grep -r -i -n -E "(?<!@Value\(\"\${)(?<!System\.getenv\()($pattern)" \
+              # Re-runs the search with line numbers for detailed output
+              --include="*.java" \
+              # Includes Java source files
+              --include="*.properties" \
+              # Includes properties files
+              --include="*.yml" \
+              # Includes YAML files
+              --include="*.yaml" \
+              # Includes additional YAML files
+              --include="*.xml" \
+              # Includes XML files
+              --include="*.json" \
+              # Includes JSON files
+              --exclude="*Test.java" \
+              # Excludes test Java files
+              --exclude="*Tests.java" \
+              # Excludes additional test Java files
+              --exclude-dir="target" \
+              # Excludes the target directory
+              . | while read -r line; do
+                # Processes each matching line
+                echo "  - $line" | sed 's/:/\n    Line /'
+                # Formats the output to show file and line number clearly
+              done
+              FOUND=true
+              # Sets the flag to indicate sensitive data was found
+            fi
+          done
+          if [ "$FOUND" = true ]; then
+            # Checks if any sensitive data was found
+            exit 1
+            # Exits with an error code to fail the job
+          fi
+          echo "✅ No sensitive data found"
+          # Outputs a success message if no sensitive data is detected
+      - name: Run Checkstyle
+        # Names the step for running Checkstyle code style checks
+        working-directory: services/${{ matrix.service }}
+        # Sets the working directory to the specific service's directory
+        run: mvn checkstyle:checkstyle
+        # Executes the Maven Checkstyle plugin to enforce coding standards
+      - name: Build Service
+        # Names the step for building the service
+        working-directory: services/${{ matrix.service }}
+        # Sets the working directory to the specific service's directory
+        run: mvn clean compile
+        # Runs Maven to clean and compile the service code
+      - name: Run Tests
+        # Names the step for running unit tests
+        working-directory: services/${{ matrix.service }}
+        # Sets the working directory to the specific service's directory
+        run: mvn test
+        # Executes Maven to run the service's unit tests
+      - name: Upload Test Results
+        # Names the step for uploading test results as artifacts
+        if: always()
+        # Runs this step regardless of previous step outcomes
+        uses: actions/upload-artifact@v4
+        # Uses the v4 version of the upload-artifact action
+        with:
+          name: test-results-${{ matrix.service }}
+          # Names the artifact using the service name
+          path: services/${{ matrix.service }}/target/surefire-reports/
+          # Specifies the path to the Maven Surefire test reports
+          retention-days: 7
+          # Sets the artifact retention period to 7 days
+          if-no-files-found: error
+          # Fails the step if no test report files are found
+
+  deploy:
+    needs: [detect-changes, build-and-test]
+    # Specifies that this job depends on the detect-changes and build-and-test jobs
+    if: ${{ fromJson(needs.detect-changes.outputs.matrix).service != '[]' && github.event_name != 'pull_request' }}
+    # Only runs if services were changed and the event is not a pull request
+    runs-on: [self-hosted, Linux, X64]
+
+    # Runs this job on the latest Ubuntu runner
+    strategy:
+      matrix:
+        service: ${{ fromJson(needs.detect-changes.outputs.matrix).service }}
+        # Dynamically generates a matrix of services to deploy
+    steps:
+      - uses: actions/checkout@v4
+        # Checks out the repository code using the v4 checkout action
+        with:
+          token: ${{ secrets.CRS_ACCES_TOKEN }}
+          # Uses a custom access token for authentication
+      - name: Set up JDK 21
+        # Names the step for setting up the Java Development Kit
+        uses: actions/setup-java@v3
+        # Uses the v3 version of the setup-java action
+        with:
+          java-version: '21'
+          # Specifies Java version 21 for the build environment
+          distribution: 'temurin'
+          # Uses the Eclipse Temurin distribution of the JDK
+          cache: 'maven'
+          # Enables caching of Maven dependencies
+      - name: Check if service is ready for deployment
+        # Names the step for checking if the service is approved for deployment
+        id: deployment-check
+        # Assigns an ID to reference this step's outputs
+        run: |
+          # Single point of truth: Services ready for deployment
+          DEPLOYMENT_READY_SERVICES=("discoveryservice" "apigateway" "authservice" "usermanagementservice" "vehicleservice" "review-service")
+          # Defines an array of services approved for deployment
+          
+          SERVICE_NAME="${{ matrix.service }}"
+          # Stores the current service name from the matrix
+          READY=false
+          # Initializes a flag to track if the service is deployment-ready
+          
+          for ready_service in "${DEPLOYMENT_READY_SERVICES[@]}"; do
+            # Iterates through the list of deployment-ready services
+            if [ "$SERVICE_NAME" = "$ready_service" ]; then
+              # Checks if the current service matches a deployment-ready service
+              READY=true
+              # Sets the flag to indicate the service is ready
+              break
+              # Exits the loop early since a match was found
+            fi
+          done
+          
+          if [ "$READY" = false ]; then
+            # Checks if the service is not ready for deployment
+            echo "⚠️ Service '$SERVICE_NAME' is not ready for deployment"
+            # Outputs a warning message for non-ready services
+            echo "Ready services: ${DEPLOYMENT_READY_SERVICES[*]}"
+            # Outputs the list of deployment-ready services
+            echo "Skipping deployment for this service"
+            # Outputs a message indicating deployment will be skipped
+            echo "skip_deployment=true" >> $GITHUB_OUTPUT
+            # Sets an output parameter to skip deployment
+          else
+            # Handles the case where the service is ready
+            echo "✅ Service '$SERVICE_NAME' is ready for deployment"
+            # Outputs a confirmation message
+            echo "skip_deployment=false" >> $GITHUB_OUTPUT
+            # Sets an output parameter to proceed with deployment
+          fi
+      - name: Map service name to ECS service name
+        # Names the step for mapping pipeline service names to ECS service names
+        id: service-mapping
+        # Assigns an ID to reference this step's outputs
+        run: |
+          # Map pipeline service names to ECS service names
+          case "${{ matrix.service }}" in
+            # Starts a case statement to map service names
+            "apigateway")
+              ECS_SERVICE_NAME="api-gateway"
+              # Maps the pipeline service 'apigateway' to ECS service 'api-gateway'
+              ;;
+            "discoveryservice")
+              ECS_SERVICE_NAME="discovery-service"
+              # Maps the pipeline service 'discoveryservice' to ECS service 'discovery-service'
+              ;;
+            "authservice")
+              ECS_SERVICE_NAME="auth-service"
+              # Maps the pipeline service 'authservice' to ECS service 'auth-service'
+              ;;
+             "vehicleservice")
+              ECS_SERVICE_NAME="vehicle-service"
+              # Maps the pipeline service 'vehicleservice' to ECS service 'vehicle-service'
+              ;;
+            "usermanagementservice")
+              ECS_SERVICE_NAME="usermanagement-service"
+              # Maps the pipeline service 'usermanagementservice' to ECS service 'usermanagement-service'
+              ;;
+              "review-service")
+              ECS_SERVICE_NAME="review-service"
+              # Maps the pipeline service 'review-service' to ECS service 'review-service'
+              ;;
+           
+              *)
+              ECS_SERVICE_NAME="${{ matrix.service }}"
+              # Uses the pipeline service name as the ECS service name for unmatched cases
+              ;;
+          esac
+          
+          echo "Pipeline service: ${{ matrix.service }}"
+          # Outputs the pipeline service name for logging
+          echo "ECS service name: $ECS_SERVICE_NAME"
+          # Outputs the mapped ECS service name
+          echo "ecs_service_name=$ECS_SERVICE_NAME" >> $GITHUB_OUTPUT
+          # Sets the ECS service name as an output parameter
+      - name: Configure AWS credentials
+        # Names the step for configuring AWS credentials
+        if: steps.deployment-check.outputs.skip_deployment != 'true'
+        # Only runs if deployment is not skipped
+        uses: aws-actions/configure-aws-credentials@v4
+        # Uses the v4 version of the AWS credentials configuration action
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          # Specifies the AWS IAM role to assume using a secret
+          aws-region: ${{ secrets.AWS_REGION }}
+          # Specifies the AWS region from a secret
+          role-session-name: GitHubActions-${{ matrix.service }}
+          # Sets a unique session name for the assumed role
+      - name: Login to Amazon ECR
+        # Names the step for logging into Amazon Elastic Container Registry
+        if: steps.deployment-check.outputs.skip_deployment != 'true'
+        # Only runs if deployment is not skipped
+        id: login-ecr
+        # Assigns an ID to reference this step's outputs
+        uses: aws-actions/amazon-ecr-login@v2
+        # Uses the v2 version of the ECR login action
+      - name: Build and tag image
+        # Names the step for building and tagging the Docker image
+        if: steps.deployment-check.outputs.skip_deployment != 'true'
+        # Only runs if deployment is not skipped
+        id: build-image
+        # Assigns an ID to reference this step's outputs
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          # Sets the ECR registry URL from the login-ecr step output
+          ECR_REPOSITORY: crs-${{ matrix.service }}
+          # Defines the ECR repository name using the service name
+          IMAGE_TAG: ${{ github.sha }}
+          # Uses the commit SHA as the Docker image tag
+        working-directory: services/${{ matrix.service }}
+        # Sets the working directory to the specific service's directory
+        run: |
+          # Build the application
+          mvn clean package -DskipTests
+          # Runs Maven to clean and package the service, skipping tests
+          
+          IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          # Constructs the full URI for the tagged Docker image
+          IMAGE_URI_LATEST="$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          # Constructs the full URI for the 'latest' tagged Docker image
+          # Build Docker image
+          docker build -t "$IMAGE_URI" .
+          # Builds the Docker image with the specific tag
+          docker build -t "$IMAGE_URI_LATEST" .
+          # Builds the Docker image with the 'latest' tag
+          
+          echo "image=$IMAGE_URI" >> $GITHUB_OUTPUT
+          # Sets the tagged image URI as an output parameter
+          echo "image_latest=$IMAGE_URI_LATEST" >> $GITHUB_OUTPUT
+          # Sets the 'latest' image URI as an output parameter
+      - name: Scan image with Trivy
+        # Names the step for scanning the Docker image for vulnerabilities
+        if: steps.deployment-check.outputs.skip_deployment != 'true'
+        # Only runs if deployment is not skipped
+        uses: aquasecurity/trivy-action@master
+        # Uses the Trivy vulnerability scanner action from the master branch
+        with:
+          image-ref: ${{ steps.build-image.outputs.image }}
+          # Specifies the Docker image to scan
+          format: 'table'
+          # Sets the output format to a table for readability
+          exit-code: '1'
+          # Configures Trivy to fail the step if vulnerabilities are found
+          ignore-unfixed: true
+          # Ignores vulnerabilities without available fixes
+          vuln-type: 'os,library'
+          # Scans for vulnerabilities in OS packages and libraries
+          severity: 'CRITICAL,HIGH'
+          # Fails on critical and high-severity vulnerabilities
+      - name: Push image to Amazon ECR
+        # Names the step for pushing the Docker image to ECR
+        if: steps.deployment-check.outputs.skip_deployment != 'true'
+        # Only runs if deployment is not skipped
+        run: |
+          docker push "${{ steps.build-image.outputs.image }}"
+          # Pushes the tagged Docker image to ECR
+          docker push "${{ steps.build-image.outputs.image_latest }}"
+          # Pushes the 'latest' tagged Docker image to ECR
+      - name: Force update ECS service
+        # Names the step for updating the ECS service
+        if: steps.deployment-check.outputs.skip_deployment != 'true'
+        # Only runs if deployment is not skipped
+        run: |
+          CLUSTER_NAME="crs-dev-cluster"
+          # Defines the ECS cluster name
+          
+          SERVICE_NAME="${{ steps.service-mapping.outputs.ecs_service_name }}"
+          # Retrieves the mapped ECS service name
+          NEW_IMAGE="${{ steps.build-image.outputs.image }}"
+          # Retrieves the tagged Docker image URI
+
+          # Debug: Verify variable values
+          echo "Debug: CLUSTER_NAME=$CLUSTER_NAME"
+          echo "Debug: SERVICE_NAME=$SERVICE_NAME"
+          echo "Debug: NEW_IMAGE=$NEW_IMAGE"
+          echo "Debug: AWS_REGION=${{ secrets.AWS_REGION }}"
+
+          # Check if SERVICE_NAME is empty
+          if [ -z "$SERVICE_NAME" ]; then
+            echo "❌ Error: SERVICE_NAME is empty or undefined"
+            exit 1
+          fi
+          
+          echo "Updating ECS service: $SERVICE_NAME"
+          # Outputs the ECS service being updated
+          echo "New image: $NEW_IMAGE"
+          # Outputs the new image URI
+          echo "Cluster: $CLUSTER_NAME"
+          # Outputs the ECS cluster name
+          
+          # Force new deployment by updating the service
+          aws ecs update-service \
+            --cluster $CLUSTER_NAME \
+            --service $SERVICE_NAME \
+            --force-new-deployment \
+            --region ${{ secrets.AWS_REGION }}
+          
+          echo "✅ ECS service update initiated"
+          # Outputs a confirmation message
+      - name: Wait for ECS service to be stable
+        # Names the step for waiting until the ECS service is stable
+        if: steps.deployment-check.outputs.skip_deployment != 'true'
+        # Only runs if deployment is not skipped
+        run: |
+          CLUSTER_NAME="crs-dev-cluster"          
+          aws ecs wait services-stable \
+            --cluster $CLUSTER_NAME \
+            --services ${{ steps.service-mapping.outputs.ecs_service_name }} \
+            --region ${{ secrets.AWS_REGION }}
+      - name: Notify deployment status
+        # Names the step for notifying the deployment outcome
+        if: always()
+        # Runs this step regardless of previous step outcomes
+        run: |
+          if [ "${{ steps.deployment-check.outputs.skip_deployment }}" = "true" ]; then
+            # Checks if deployment was skipped
+            echo "⏸️ Deployment skipped for ${{ matrix.service }} - not ready for deployment"
+            # Outputs a message indicating deployment was skipped
+            echo "Service will be deployed when added to deployment whitelist"
+            # Informs that deployment requires adding to the whitelist
+          elif [ "${{ job.status }}" = "success" ]; then
+            # Checks if the job was successful
+            echo "🚀 Deployment successful for ${{ matrix.service }}"
+            # Outputs a success message
+            echo "Image: ${{ steps.build-image.outputs.image }}"
+            # Outputs the deployed image URI
+          else
+            # Handles the case of a failed job
+            echo "❌ Deployment failed for ${{ matrix.service }}"
+            # Outputs a failure message
+            exit 1
+          fi
+            # Exits with an error code to fail the job
+      - name: Cleanup Docker images to save space
+        if: steps.deployment-check.outputs.skip_deployment != 'true'
+        run: |
+          echo "🧹 Cleaning up Docker images..."
+          docker image prune -a -f
+          # Removes unused Docker images to free up space

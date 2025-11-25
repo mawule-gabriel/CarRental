@@ -1,0 +1,100 @@
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+
+  instance:
+    prefer-ip-address: true
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+      url: jdbc:postgresql://localhost:5432/${POSTGRES_DB}
+      username: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+      driver-class-name: org.postgresql.Driver
+
+
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_NAME}
+    password:  ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+      transport:
+        protocol: smtp
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/app-changelog.xml
+
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 20MB
+
+
+  cloud:
+    aws:
+      region:
+        static: eu-west-1
+
+
+app:
+    s3:
+      bucket: auto-hive
+
+
+    verification-base-url: https://8n35ms7t-8080.uks1.devtunnels.ms/api/v1/auth/confirmations
+    redirect-url: https://auto-hive.site/login
+    frontend-reset-url: https://auto-hive.site/password-reset/create-new
+    backend-reset-endpoint: https://8n35ms7t-8080.uks1.devtunnels.ms/api/v1/auth/password-resets/token
+
+
+
+
+
+
+
+rsa:
+    public-key: ${RSA_PUBLIC_KEY}
+    private-key: ${RSA_PRIVATE_KEY}
+
+
+
+
+logging:
+   level:
+    org.springframework.web: DEBUG
+    org.springframework.security: TRACE
+    io.awspring.cloud.sqs: TRACE
+    org.springframework.messaging: TRACE
+
+
+
+server:
+  port: 8080
+
+
+
+
+
+
